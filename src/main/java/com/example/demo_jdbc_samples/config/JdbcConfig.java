@@ -1,6 +1,7 @@
 package com.example.demo_jdbc_samples.config;
 
 import java.sql.Connection;
+import java.sql.SQLFeatureNotSupportedException;
 import javax.sql.DataSource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationRunner;
@@ -19,6 +20,9 @@ public class JdbcConfig {
             try (Connection connection = dataSource.getConnection()) {
                 log.info("Database: {} {} ({})", connection.getMetaData().getDatabaseProductName(),
                     connection.getMetaData().getDatabaseProductVersion(), connection.getMetaData().getURL());
+            } catch (SQLFeatureNotSupportedException e) {
+                // Interlock's connection (profile "interlock") has no getMetaData()
+                log.info("Database: not shown ({})", e.getMessage());
             }
         };
     }

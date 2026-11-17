@@ -42,3 +42,7 @@ src/main/resources/application-oracle.properties
 src/main/resources/application-snj-postgresql.properties
 src/main/resources/application-snj-oracle.properties
 src/main/resources/application-frontend.properties
+src/main/resources/application-interlock.properties
+### Interlock (profile "interlock"): the jar is copied in by hand (README), the profile files hold passwords ###
+libs/interlock-core.jar
+config/interlock-*.properties

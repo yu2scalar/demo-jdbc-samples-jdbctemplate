@@ -1,0 +1,6 @@
+# Copy to application-interlock.properties (not in git). Needs libs/interlock-core.jar at build time (README).
+# The Interlock profile file (backends, write mode, pools); the path is relative to the working directory.
+interlock.config=config/interlock-eager.properties
+# Interlock does not take SELECT ... FOR UPDATE on its transaction path (it goes to the rc_ view, which PostgreSQL
+# refuses): read by the primary key without it (Interlock anchors that read and checks it when the row is written)
+app.sql.lock-reads=false

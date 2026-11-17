@@ -33,6 +33,22 @@ dependencies {
     runtimeOnly 'com.scalar-labs:scalardb-native-jdbc:3.20.0'
 }
 
+// Interlock (profile "interlock"): only when libs/interlock-core.jar is there (copied in by hand, not in git - README).
+// The jar holds Interlock's code alone; its libraries are listed here (HikariCP comes with spring-boot-starter-jdbc, slf4j with Spring Boot).
+def interlockJar = file('libs/interlock-core.jar')
+if (interlockJar.exists()) {
+    sourceSets.main.java.srcDir 'src/interlock/java'
+    dependencies {
+        implementation files(interlockJar)
+        implementation 'com.github.jsqlparser:jsqlparser:5.4'
+        implementation 'com.ibm.icu:icu4j:76.1'
+        // needed at start-up even without a DynamoDB backend (InterlockDataSource loads the SDK's HTTP client types)
+        implementation platform('software.amazon.awssdk:bom:2.29.29')
+        implementation 'software.amazon.awssdk:dynamodb'
+        implementation 'software.amazon.awssdk:url-connection-client'
+    }
+}
+
 tasks.named('test') {
 	useJUnitPlatform()
 }

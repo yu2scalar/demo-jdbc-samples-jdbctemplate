@@ -3,6 +3,7 @@ package com.example.demo_jdbc_samples.repository;
 import com.example.demo_jdbc_samples.exception.CustomException;
 import com.example.demo_jdbc_samples.model.OrderingStatements;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
@@ -28,8 +29,11 @@ public class OrderingStatementsRepository {
 
     private int scanLimit = 100; // Default scan limit
 
-    public OrderingStatementsRepository(JdbcTemplate jdbcTemplate) {
+    private final TableEraser tableEraser;
+
+    public OrderingStatementsRepository(JdbcTemplate jdbcTemplate, TableEraser tableEraser) {
         this.jdbcTemplate = jdbcTemplate;
+        this.tableEraser = tableEraser;
     }
 
     public void setScanLimit(int scanLimit) {
@@ -104,6 +108,6 @@ public class OrderingStatementsRepository {
 
     public void truncate() {
         // DELETE, not TRUNCATE: ScalarDB Native JDBC refuses TRUNCATE on a ScalarDB table
-        jdbcTemplate.update("DELETE FROM " + TABLE);
+        tableEraser.erase(TABLE);
     }
 }

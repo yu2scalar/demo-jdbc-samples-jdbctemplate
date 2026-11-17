@@ -1,0 +1,30 @@
+# Interlock profile for the "interlock" Spring profile. Copy to config/interlock-<name>.properties (not in git) and
+# point application-interlock.properties (interlock.config) at it.
+# One backend per schema of the sample (customer, ordering, inventory) - the SQL qualifies tables with the schema and
+# Interlock reads the qualifier as the backend name. All three are the same database (one PostgreSQL instance).
+interlock.backend.customer.type=postgresql
+interlock.backend.customer.url=jdbc:postgresql://<host>:5432/<db>?currentSchema=customer
+interlock.backend.customer.username=<user>
+interlock.backend.customer.password=<password>
+interlock.backend.customer.pool.maximum-pool-size=32
+
+interlock.backend.ordering.type=postgresql
+interlock.backend.ordering.url=jdbc:postgresql://<host>:5432/<db>?currentSchema=ordering
+interlock.backend.ordering.username=<user>
+interlock.backend.ordering.password=<password>
+interlock.backend.ordering.pool.maximum-pool-size=32
+
+interlock.backend.inventory.type=postgresql
+interlock.backend.inventory.url=jdbc:postgresql://<host>:5432/<db>?currentSchema=inventory
+interlock.backend.inventory.username=<user>
+interlock.backend.inventory.password=<password>
+interlock.backend.inventory.pool.maximum-pool-size=32
+
+interlock.coordinator.backend=ordering
+# eager | deferred (the mode a table gets when it is registered; registered tables keep theirs)
+interlock.write.mode=eager
+interlock.isolation.default=read-committed
+# 0 = no default LIMIT on a scan without one (the load test's checks read every row; the default 100 cut them)
+interlock.scan.default.limit=0
+# Same value for the app and the Settler (candidate from the Interlock session, TBD-52 - not a recommended value yet)
+interlock.transaction.lifetime.ms=5000

@@ -3,6 +3,7 @@ package com.example.demo_jdbc_samples.repository;
 import com.example.demo_jdbc_samples.exception.CustomException;
 import com.example.demo_jdbc_samples.model.CustomerCustomers;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
@@ -27,8 +28,16 @@ public class CustomerCustomersRepository {
 
     private int scanLimit = 100; // Default scan limit
 
-    public CustomerCustomersRepository(JdbcTemplate jdbcTemplate) {
+    private final TableEraser tableEraser;
+    // " FOR UPDATE" on the reads of a read-modify-write; empty with the "interlock" profile (app.sql.lock-reads=false):
+    // Interlock does not take FOR UPDATE on its transaction path, and a plain read by the primary key is its anchor
+    private final String forUpdate;
+
+    public CustomerCustomersRepository(JdbcTemplate jdbcTemplate, TableEraser tableEraser,
+            @Value("${app.sql.lock-reads:true}") boolean lockReads) {
         this.jdbcTemplate = jdbcTemplate;
+        this.tableEraser = tableEraser;
+        this.forUpdate = lockReads ? " FOR UPDATE" : "";
     }
 
     public void setScanLimit(int scanLimit) {
@@ -46,7 +55,7 @@ public class CustomerCustomersRepository {
 
     // Get Record by Primary Key and lock it until the end of the transaction
     public CustomerCustomers getCustomerCustomersForUpdate(CustomerCustomers customers) {
-        return getOne("SELECT " + COLUMNS + " FROM " + TABLE + " WHERE customer_id = ? FOR UPDATE", customers);
+        return getOne("SELECT " + COLUMNS + " FROM " + TABLE + " WHERE customer_id = ?" + forUpdate, customers);
     }
 
     private CustomerCustomers getOne(String sql, CustomerCustomers customers) {
@@ -127,6 +136,6 @@ public class CustomerCustomersRepository {
 
     public void truncate() {
         // DELETE, not TRUNCATE: ScalarDB Native JDBC refuses TRUNCATE on a ScalarDB table
-        jdbcTemplate.update("DELETE FROM " + TABLE);
+        tableEraser.erase(TABLE);
     }
 }
