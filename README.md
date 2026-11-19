@@ -226,6 +226,41 @@ What differs from PostgreSQL (the frontend's `LIMITATIONS.md` and `docs/user/tra
   class `40` to `PessimisticLockingFailureException`, a `TransientDataAccessException`, so this
   sample retries it too, although the transaction may have been committed.
 
+## 9. Interlock
+
+The same code runs on Interlock 0.1.2 (in development, not published), a `DataSource` that keeps
+transactions across backends correct with its own metadata tables. The profile `interlock` is
+built only when the Interlock jar is there; without it the build is as before.
+
+1. Build Interlock's core and Settler jars from its repository (`./gradlew jar :settler:bootJar -x test`;
+   the version stays 0.1.2 while the code changes, so tell jars apart by their SHA-256) and copy the
+   core jar to `libs/interlock-core.jar` (not in git). Rebuild this sample.
+2. Create the tables with `schema/postgresql.sql` in a database of their own (e.g.
+   `db_interlock_eager`; one database per write mode, as a table keeps the mode it was registered
+   with). The application registers the four tables with Interlock when it starts.
+3. Copy `config/interlock.properties.example` to `config/interlock-<name>.properties` (not in git)
+   and set the values: one backend per schema (customer, ordering, inventory) on the same database,
+   and the write mode (`eager` or `deferred`). Interlock keeps a pool per backend (32 each in the
+   example), so the database needs room for 3 x 32 connections and the Settler's.
+4. Copy `src/main/resources/application-interlock.properties.example` to
+   `application-interlock.properties`, rebuild, and run with `--spring.profiles.active=interlock`
+   (`--interlock.config=<file>` picks another Interlock config).
+5. Run Interlock's Settler next to the application with the same config file
+   (`java -jar settler-0.1.2.jar --interlock.config=<file> --server.port=8281`). Only the Settler
+   settles transactions left in flight (e.g. after an error); until then their rows stay locked.
+
+What differs from PostgreSQL:
+
+- `SELECT ... FOR UPDATE` is not on Interlock's transaction path. The profile sets
+  `app.sql.lock-reads=false`, so the read of a read-modify-write has no `FOR UPDATE`; Interlock
+  checks the row it read when the row is written.
+- A scan without a limit returns at most `interlock.scan.default.limit` rows (100 by default). The
+  example sets 0 (no limit), as the load test's checks read every row.
+- `POST /init` empties a table through a passthrough connection (a `DELETE` without `WHERE` is
+  refused in an Interlock transaction).
+- When Interlock aborts a transaction at commit (`IL-CORE-3001`, SQLSTATE `40001`), this sample
+  reports 9200 (commit outcome unknown) and does not retry it.
+
 ## Notes
 
 - `POST /init` and `POST /<table>/upsert` upsert by updating the row, or inserting it when there
